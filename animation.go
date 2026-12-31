@@ -19,6 +19,8 @@ type Animation struct {
 	style Style
 	start time.Time
 
+	drawn int // lines on screen; used by loop, then by end
+
 	mu    sync.Mutex
 	label string
 
@@ -39,7 +41,8 @@ func WithStyle(s Style) Option {
 // or [Animation.Stop] to end it, and write nothing else to the terminal until
 // then.
 //
-// If w is not a terminal, only the labels are written, one per line.
+// The label is shown above Yolo, and can be empty. If w is not a terminal, only
+// the labels are written, one per line.
 //
 // The cursor is hidden while Yolo is on screen. Start does not handle signals,
 // so a program that can be interrupted should catch the signal and call Stop.
@@ -57,24 +60,27 @@ func Start(w io.Writer, label string, opts ...Option) *Animation {
 		opt(a)
 	}
 	if !a.live {
-		fmt.Fprintln(w, oneLine(label))
+		if label != "" {
+			fmt.Fprintln(w, oneLine(label))
+		}
 		close(a.stopped)
 		return a
 	}
 	// Hide the cursor and turn off line wrapping, so that a label wider than
 	// the terminal is cut off instead of breaking the redraw.
-	io.WriteString(w, "\x1b[?25l\x1b[?7l"+a.frame()+"\n")
+	io.WriteString(w, "\x1b[?25l\x1b[?7l")
+	a.redraw(a.frame())
 	go a.loop()
 	return a
 }
 
-// SetLabel changes the text shown above Yolo.
+// SetLabel changes the text shown above Yolo. An empty label removes it.
 func (a *Animation) SetLabel(label string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	changed := a.label != label
 	a.label = label
-	if changed && !a.live && !a.ended() {
+	if changed && label != "" && !a.live && !a.ended() {
 		fmt.Fprintln(a.w, oneLine(label))
 	}
 }
@@ -107,7 +113,7 @@ func (a *Animation) end() {
 	<-a.stopped
 	if a.live {
 		// Also turn line wrapping and the cursor back on.
-		fmt.Fprintf(a.w, "\x1b[%dA\r\x1b[J\x1b[?7h\x1b[?25h", a.lines())
+		fmt.Fprintf(a.w, "\x1b[%dA\r\x1b[J\x1b[?7h\x1b[?25h", a.drawn)
 	}
 }
 
@@ -144,14 +150,14 @@ func (a *Animation) frame() string {
 // redraw replaces the previous frame in a single synchronized write, which
 // avoids tearing on terminals that support it.
 func (a *Animation) redraw(frame string) {
+	up := ""
+	if a.drawn > 0 {
+		up = fmt.Sprintf("\x1b[%dA\r", a.drawn)
+	}
+	a.drawn = strings.Count(frame, "\n") + 1
 	frame = strings.ReplaceAll(frame, "\n", "\x1b[K\n")
-	fmt.Fprintf(a.w, "\x1b[?2026h\x1b[%dA\r%s\x1b[K\n\x1b[?2026l", a.lines(), frame)
-}
-
-// lines returns the number of lines on screen, including the label.
-func (a *Animation) lines() int {
-	_, height := a.style.Size()
-	return height + 1
+	// The final erase clears the last line of a frame that was taller.
+	fmt.Fprintf(a.w, "\x1b[?2026h%s%s\x1b[K\n\x1b[J\x1b[?2026l", up, frame)
 }
 
 func isTerminal(w io.Writer) bool {

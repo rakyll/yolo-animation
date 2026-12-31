@@ -48,6 +48,37 @@ func TestNonTerminalWritesLabelsOnly(t *testing.T) {
 	}
 }
 
+func TestNoLabel(t *testing.T) {
+	var b bytes.Buffer
+	Start(&b, "").Done("done")
+	if got, want := b.String(), "✔ done\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	_, height := Medium.Size()
+	if got := strings.Count(Frame{}.Render(NoColor), "\n") + 1; got != height {
+		t.Errorf("got %d lines without a label, want %d", got, height)
+	}
+}
+
+// The cursor must move up by the number of lines drawn before, even as the
+// label comes and goes.
+func TestRedrawTracksHeight(t *testing.T) {
+	var b bytes.Buffer
+	a := &Animation{w: &b}
+	for _, step := range []struct{ frame, up string }{
+		{"1\n2", ""},
+		{"label\n1\n2", "\x1b[2A"},
+		{"1\n2", "\x1b[3A"},
+		{"1\n2", "\x1b[2A"},
+	} {
+		b.Reset()
+		a.redraw(step.frame)
+		if !strings.HasPrefix(b.String(), "\x1b[?2026h"+step.up) {
+			t.Errorf("got %q, want it to move up with %q", b.String(), step.up)
+		}
+	}
+}
+
 func TestConcurrentUse(t *testing.T) {
 	var b bytes.Buffer
 	a := Start(&b, "start")

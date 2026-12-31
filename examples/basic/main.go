@@ -13,8 +13,8 @@ import (
 )
 
 func main() {
-	label := flag.String("label", "Running agents", "text shown while running")
-	done := flag.String("done", "All 8 done", "text shown when finished")
+	label := flag.String("label", "", "text shown above Yolo while running")
+	done := flag.String("done", "All done", "text shown when finished")
 	length := flag.Duration("for", 8*time.Second, "how long to run")
 	large := flag.Bool("large", false, "draw bigger")
 	flag.Parse()

@@ -12,8 +12,8 @@ Preview it:
 Use it in a command line program:
 
 ```go
-y := yolo.Start(os.Stderr, "Running agents")
-defer y.Stop() // erases Yolo if we return early
+y := yolo.Start(os.Stderr, "") // or a label to show above Yolo
+defer y.Stop()                 // erases Yolo if we return early
 
 for i, agent := range agents {
 	y.SetLabel(fmt.Sprintf("Running agent %d of %d", i+1, len(agents)))
@@ -42,10 +42,10 @@ Pass `yolo.WithStyle` to `Start` to change Yolo's size:
 ## Full-screen programs
 
 In a full-screen TUI such as Bubble Tea, draw frames yourself. Each one is 36
-cells wide and 7 lines tall, including the label:
+cells wide and 6 lines tall, plus one for the label if you set one:
 
 ```go
-yolo.Frame{Label: "Running agents", Elapsed: time.Since(start)}.Render(yolo.TrueColor)
+yolo.Frame{Elapsed: time.Since(start)}.Render(yolo.TrueColor)
 ```
 
 ## Credits

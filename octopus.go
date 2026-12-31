@@ -15,7 +15,9 @@ const (
 	armsPerSide = 4
 )
 
-var agentInks = [...]ink{blue, yellow, pink}
+// agents are the colors of the agents that Yolo holds, by arm. The arms left
+// out are empty.
+var agents = map[int]ink{1: pink, 3: blue, 5: yellow, 7: pink}
 
 // draw paints Yolo at t seconds.
 func draw(c *canvas, t float64) {
@@ -33,8 +35,8 @@ func draw(c *canvas, t float64) {
 	drawFace(c, x, y, t)
 }
 
-// drawArm draws an arm and the agent it holds. Arms are numbered outward from
-// the head, and side is -1 for the left or 1 for the right.
+// drawArm draws an arm and the agent it holds, if any. Arms are numbered outward
+// from the head, and side is -1 for the left or 1 for the right.
 func drawArm(c *canvas, t float64, index int, side float64, color ink) {
 	i, id := float64(index), index
 	if side > 0 {
@@ -49,8 +51,9 @@ func drawArm(c *canvas, t float64, index int, side float64, color ink) {
 	root := vec{centerX + side*2, 11}
 	c1 := vec{centerX + side*reach*0.5, 15 - 0.3*i}
 	c2 := vec{centerX + side*reach, 15.5}
-	tip := vec{centerX + side*(reach+sway), 8.5 + 1.5*wave + 1.5*float64(index%2)}
+	tip := vec{centerX + side*(reach+0.5*sway), 8.5 + 1.5*wave}
 
+	agent, holding := agents[id]
 	const steps = 60
 	for s := range steps + 1 {
 		u := float64(s) / steps
@@ -63,11 +66,16 @@ func drawArm(c *canvas, t float64, index int, side float64, color ink) {
 		}
 	}
 
+	if !holding {
+		x, y := c.project(tip)
+		c.set(x+int(side), y-1, color) // curl the tip outward
+		return
+	}
 	// Now and then an arm tosses its agent up and catches it.
 	if p := frac(t/1.7+phase*0.375) / 0.3; p < 1 {
 		tip.y -= 3 * 4 * p * (1 - p)
 	}
-	drawAgent(c, tip, agentInks[id%len(agentInks)])
+	drawAgent(c, tip, agent)
 }
 
 // drawAgent draws one of the little robots from the logo, standing on p.

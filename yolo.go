@@ -3,7 +3,7 @@
 //
 // For a command line program, use [Start]:
 //
-//	y := yolo.Start(os.Stderr, "Running agents")
+//	y := yolo.Start(os.Stderr, "")
 //	defer y.Stop()
 //	runAgents()
 //	y.Done("All 8 done")
@@ -26,7 +26,7 @@ const (
 	Large
 )
 
-// Size returns the size of the drawing in terminal cells. The label takes one
+// Size returns the size of the drawing in terminal cells. A label takes one
 // more line above it.
 func (s Style) Size() (width, height int) {
 	c := newCanvas(s)
@@ -37,16 +37,19 @@ func (s Style) Size() (width, height int) {
 // fields.
 type Frame struct {
 	Style   Style
-	Label   string        // text above the drawing
+	Label   string        // text above the drawing, if any
 	Elapsed time.Duration // time since the animation started
 }
 
-// Render returns the label and drawing as lines separated by newlines,
-// without a trailing one. Line breaks in the label become spaces.
+// Render returns the drawing, below the label if there is one, as lines
+// separated by newlines, without a trailing one. Line breaks in the label
+// become spaces.
 func (f Frame) Render(mode ColorMode) string {
 	var b strings.Builder
-	b.WriteString(oneLine(f.Label))
-	b.WriteByte('\n')
+	if f.Label != "" {
+		b.WriteString(oneLine(f.Label))
+		b.WriteByte('\n')
+	}
 	c := newCanvas(f.Style)
 	draw(c, max(f.Elapsed, 0).Seconds())
 	c.render(&b, mode)
