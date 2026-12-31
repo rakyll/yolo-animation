@@ -30,15 +30,6 @@ y.Done("All 8 done") // replaces Yolo with a check mark and this label
 - If the output is not a terminal, only the labels are printed.
 - `NO_COLOR` is respected, and 256-color terminals are supported.
 
-## Sizes
-
-Pass `yolo.WithStyle` to `Start` to change Yolo's size:
-
-| Style | Terminal cells | Try it |
-| --- | --- | --- |
-| `yolo.Medium` (default) | 36 × 6 | `go run ./examples/basic` |
-| `yolo.Large` | 48 × 8 | `go run ./examples/basic -large` |
-
 ## Full-screen programs
 
 In a full-screen TUI such as Bubble Tea, draw frames yourself. Each one is 36

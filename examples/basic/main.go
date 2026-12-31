@@ -1,9 +1,8 @@
-// Command basic previews the Yolo terminal animation.
+// Command basic shows Yolo while pretending to work.
 package main
 
 import (
 	"context"
-	"flag"
 	"os"
 	"os/signal"
 	"syscall"
@@ -13,25 +12,15 @@ import (
 )
 
 func main() {
-	label := flag.String("label", "", "text shown above Yolo while running")
-	done := flag.String("done", "All done", "text shown when finished")
-	length := flag.Duration("for", 8*time.Second, "how long to run")
-	large := flag.Bool("large", false, "draw bigger")
-	flag.Parse()
-
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
-	style := yolo.Medium
-	if *large {
-		style = yolo.Large
-	}
-	y := yolo.Start(os.Stdout, *label, yolo.WithStyle(style))
+	y := yolo.Start(os.Stdout, "")
 	select {
-	case <-time.After(*length):
-		y.Done(*done)
+	case <-time.After(8 * time.Second): // do the work
+		y.Done("All done")
 	case <-ctx.Done():
-		y.Stop()
+		y.Stop() // erases Yolo and brings the cursor back
 		os.Exit(130)
 	}
 }

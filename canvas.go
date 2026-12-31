@@ -5,49 +5,38 @@ import (
 	"strings"
 )
 
-// Yolo is choreographed on a stage of this size, and scaled onto the canvas.
+// Yolo is laid out on a stage of this size, and scaled onto the canvas.
 const (
 	stageW = 48
-	stageH = 16
+	scale  = 0.75 // pixels per unit of the stage
 )
 
-// canvas is a grid of square dots.
-type canvas struct {
-	w, h  int
-	scale float64 // canvas dots per unit of the stage
-	dots  [stageH][stageW]ink
-}
+// canvas is a grid of square pixels, two to a terminal cell.
+type canvas [Height * 2][Width]ink
 
-func newCanvas(s Style) *canvas {
-	if s == Medium {
-		return &canvas{w: 36, h: 12, scale: 0.75}
-	}
-	return &canvas{w: stageW, h: stageH, scale: 1}
-}
-
-// project converts a point on the stage to the position of a dot.
-func (c *canvas) project(p vec) (x, y int) {
-	// Dots are addressed by their centers.
-	at := func(v float64) int { return int(math.Round((v+0.5)*c.scale - 0.5)) }
+// project converts a point on the stage to the position of a pixel.
+func project(p vec) (x, y int) {
+	// Pixels are addressed by their centers.
+	at := func(v float64) int { return int(math.Round((v+0.5)*scale - 0.5)) }
 	return at(p.x), at(p.y)
 }
 
 func (c *canvas) set(x, y int, k ink) {
-	if x >= 0 && x < c.w && y >= 0 && y < c.h {
-		c.dots[y][x] = k
+	if x >= 0 && x < Width && y >= 0 && y < len(c) {
+		c[y][x] = k
 	}
 }
 
-// render draws two square dots per cell, one above the other, using the
+// render draws two pixels per cell, one above the other, using the
 // foreground color for one and the background for the other.
 func (c *canvas) render(b *strings.Builder, mode ColorMode) {
-	for row := range c.h / 2 {
+	for row := range Height {
 		if row > 0 {
 			b.WriteByte('\n')
 		}
 		fg, bg := none, none
-		for col := range c.w {
-			top, bottom := c.dots[row*2][col], c.dots[row*2+1][col]
+		for col := range Width {
+			top, bottom := c[row*2][col], c[row*2+1][col]
 			if mode == NoColor {
 				top, bottom = top.silhouette(), bottom.silhouette()
 			}

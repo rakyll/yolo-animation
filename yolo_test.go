@@ -12,23 +12,20 @@ import (
 
 func TestFrameSize(t *testing.T) {
 	escapes := regexp.MustCompile("\x1b\\[[0-9;]*m")
-	for _, style := range []Style{Medium, Large} {
-		width, height := style.Size()
-		for _, mode := range []ColorMode{NoColor, ANSI256, TrueColor} {
-			for ms := 0; ms < 10000; ms += 40 {
-				f := Frame{Style: style, Label: "a\nb", Elapsed: time.Duration(ms) * time.Millisecond}
-				out := f.Render(mode)
-				if mode != NoColor {
-					out = escapes.ReplaceAllString(out, "")
-				}
-				lines := strings.Split(out, "\n")
-				if len(lines) != height+1 {
-					t.Fatalf("%dms: got %d lines, want %d", ms, len(lines), height+1)
-				}
-				for _, l := range lines[1:] {
-					if n := utf8.RuneCountInString(l); n != width {
-						t.Fatalf("%dms: got width %d, want %d", ms, n, width)
-					}
+	for _, mode := range []ColorMode{NoColor, ANSI256, TrueColor} {
+		for ms := 0; ms < 10000; ms += 40 {
+			f := Frame{Label: "a\nb", Elapsed: time.Duration(ms) * time.Millisecond}
+			out := f.Render(mode)
+			if mode != NoColor {
+				out = escapes.ReplaceAllString(out, "")
+			}
+			lines := strings.Split(out, "\n")
+			if len(lines) != Height+1 {
+				t.Fatalf("%dms: got %d lines, want %d", ms, len(lines), Height+1)
+			}
+			for _, l := range lines[1:] {
+				if n := utf8.RuneCountInString(l); n != Width {
+					t.Fatalf("%dms: got width %d, want %d", ms, n, Width)
 				}
 			}
 		}
@@ -54,9 +51,8 @@ func TestNoLabel(t *testing.T) {
 	if got, want := b.String(), "✔ done\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	_, height := Medium.Size()
-	if got := strings.Count(Frame{}.Render(NoColor), "\n") + 1; got != height {
-		t.Errorf("got %d lines without a label, want %d", got, height)
+	if got := strings.Count(Frame{}.Render(NoColor), "\n") + 1; got != Height {
+		t.Errorf("got %d lines without a label, want %d", got, Height)
 	}
 }
 

@@ -30,7 +30,7 @@ func draw(c *canvas, t float64) {
 		drawArm(c, t, i, -1, body)
 		drawArm(c, t, i, 1, body)
 	}
-	x, y := c.project(vec{centerX, 6 + 0.6*math.Sin(t*4)})
+	x, y := project(vec{centerX, 6 + 0.6*math.Sin(t*4)})
 	drawHead(c, x, y)
 	drawFace(c, x, y, t)
 }
@@ -57,7 +57,7 @@ func drawArm(c *canvas, t float64, index int, side float64, color ink) {
 	const steps = 60
 	for s := range steps + 1 {
 		u := float64(s) / steps
-		x, y := c.project(mixVec(
+		x, y := project(mixVec(
 			mixVec(mixVec(root, c1, u), mixVec(c1, c2, u), u),
 			mixVec(mixVec(c1, c2, u), mixVec(c2, tip, u), u), u))
 		c.set(x, y, color)
@@ -67,7 +67,7 @@ func drawArm(c *canvas, t float64, index int, side float64, color ink) {
 	}
 
 	if !holding {
-		x, y := c.project(tip)
+		x, y := project(tip)
 		c.set(x+int(side), y-1, color) // curl the tip outward
 		return
 	}
@@ -80,7 +80,7 @@ func drawArm(c *canvas, t float64, index int, side float64, color ink) {
 
 // drawAgent draws one of the little robots from the logo, standing on p.
 func drawAgent(c *canvas, p vec, color ink) {
-	x, y := c.project(p)
+	x, y := project(p)
 	for dy := range 3 {
 		for dx := -1; dx <= 1; dx++ {
 			c.set(x+dx, y-dy, color)
@@ -90,10 +90,10 @@ func drawAgent(c *canvas, p vec, color ink) {
 	c.set(x, y-1, eye)
 }
 
-// drawHead draws the head centered on a dot, so that it keeps its shape as it
+// drawHead draws the head centered on a pixel, so that it keeps its shape as it
 // bobs.
 func drawHead(c *canvas, x, y int) {
-	rx, ry := 6.9*c.scale, 5.9*c.scale
+	rx, ry := 6.9*scale, 5.9*scale
 	for dy := -int(ry); dy <= int(ry); dy++ {
 		for dx := -int(rx); dx <= int(rx); dx++ {
 			if math.Hypot(float64(dx)/rx, float64(dy)/ry) <= 1 {
@@ -105,7 +105,7 @@ func drawHead(c *canvas, x, y int) {
 	// The dark spot from the logo, on the crown to Yolo's upper right.
 	for dy := range 2 {
 		for dx := range 2 {
-			c.set(x+2+dx, y+dy-int(4*c.scale), shade)
+			c.set(x+2+dx, y+dy-int(4*scale), shade)
 		}
 	}
 }
@@ -119,13 +119,9 @@ func drawFace(c *canvas, x, y int, t float64) {
 	case p > 0.75 && p < 0.9:
 		x++
 	}
-	spread := 3
-	if c.scale < 1 {
-		spread = 2
-	}
 	blink := frac(t/2.9) > 0.95
 	for _, side := range [...]int{-1, 1} {
-		ex := x + side*spread
+		ex := x + side*2
 		if blink {
 			c.set(ex, y, eye)
 			c.set(ex+side, y, eye)

@@ -16,7 +16,6 @@ type Animation struct {
 	w     io.Writer
 	live  bool // w is a terminal that can be redrawn
 	mode  ColorMode
-	style Style
 	start time.Time
 
 	drawn int // lines on screen; used by loop, then by end
@@ -29,14 +28,6 @@ type Animation struct {
 	stopped chan struct{}
 }
 
-// Option configures an [Animation].
-type Option func(*Animation)
-
-// WithStyle sets the drawing style. The default is [Medium].
-func WithStyle(s Style) Option {
-	return func(a *Animation) { a.style = s }
-}
-
 // Start begins animating on w and returns immediately. Call [Animation.Done]
 // or [Animation.Stop] to end it, and write nothing else to the terminal until
 // then.
@@ -46,7 +37,7 @@ func WithStyle(s Style) Option {
 //
 // The cursor is hidden while Yolo is on screen. Start does not handle signals,
 // so a program that can be interrupted should catch the signal and call Stop.
-func Start(w io.Writer, label string, opts ...Option) *Animation {
+func Start(w io.Writer, label string) *Animation {
 	a := &Animation{
 		w:       w,
 		live:    isTerminal(w),
@@ -55,9 +46,6 @@ func Start(w io.Writer, label string, opts ...Option) *Animation {
 		label:   label,
 		stop:    make(chan struct{}),
 		stopped: make(chan struct{}),
-	}
-	for _, opt := range opts {
-		opt(a)
 	}
 	if !a.live {
 		if label != "" {
@@ -144,7 +132,7 @@ func (a *Animation) frame() string {
 	a.mu.Lock()
 	label := a.label
 	a.mu.Unlock()
-	return Frame{Style: a.style, Label: label, Elapsed: time.Since(a.start)}.Render(a.mode)
+	return Frame{Label: label, Elapsed: time.Since(a.start)}.Render(a.mode)
 }
 
 // redraw replaces the previous frame in a single synchronized write, which
