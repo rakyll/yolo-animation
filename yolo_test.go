@@ -23,11 +23,40 @@ func TestFrameSize(t *testing.T) {
 			if len(lines) != Height+1 {
 				t.Fatalf("%dms: got %d lines, want %d", ms, len(lines), Height+1)
 			}
-			for _, l := range lines[1:] {
+			if got := strings.TrimLeft(lines[Height], " "); got != "a b" {
+				t.Fatalf("%dms: got label %q, want %q", ms, got, "a b")
+			}
+			for _, l := range lines[:Height] {
 				if n := utf8.RuneCountInString(l); n != Width {
 					t.Fatalf("%dms: got width %d, want %d", ms, n, Width)
 				}
 			}
+		}
+	}
+}
+
+func TestTrim(t *testing.T) {
+	fits := strings.Repeat("é", Width)
+	for _, tt := range []struct{ in, want string }{
+		{"", ""},
+		{"short", "short"},
+		{fits, fits},
+		{fits + "é", strings.Repeat("é", Width-3) + "..."},
+		{strings.Repeat("a", Width-4) + " bcdef", strings.Repeat("a", Width-4) + "..."},
+	} {
+		if got := trim(tt.in); got != tt.want {
+			t.Errorf("trim(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestCenter(t *testing.T) {
+	for _, tt := range []struct {
+		n, indent int
+	}{{1, 18}, {2, 17}, {Width - 1, 1}, {Width, 0}, {Width + 1, 0}, {Width + 50, 0}} {
+		s := strings.Repeat("é", tt.n)
+		if got, want := center(s), strings.Repeat(" ", tt.indent)+s; got != want {
+			t.Errorf("%d runes: got %q, want %q", tt.n, got, want)
 		}
 	}
 }

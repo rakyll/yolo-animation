@@ -12,8 +12,8 @@ Preview it:
 Use it in a command line program:
 
 ```go
-y := yolo.Start(os.Stderr, "") // or a label to show above Yolo
-defer y.Stop()                 // erases Yolo if we return early
+y := yolo.Start(os.Stderr, "Starting") // status text below Yolo, or "" for none
+defer y.Stop()                         // erases Yolo if we return early
 
 for i, agent := range agents {
 	y.SetLabel(fmt.Sprintf("Running agent %d of %d", i+1, len(agents)))

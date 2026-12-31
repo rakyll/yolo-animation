@@ -32,7 +32,7 @@ type Animation struct {
 // or [Animation.Stop] to end it, and write nothing else to the terminal until
 // then.
 //
-// The label is shown above Yolo, and can be empty. If w is not a terminal, only
+// The label is shown below Yolo, and can be empty. If w is not a terminal, only
 // the labels are written, one per line.
 //
 // The cursor is hidden while Yolo is on screen. Start does not handle signals,
@@ -62,7 +62,7 @@ func Start(w io.Writer, label string) *Animation {
 	return a
 }
 
-// SetLabel changes the text shown above Yolo. An empty label removes it.
+// SetLabel changes the status text shown below Yolo. An empty label removes it.
 func (a *Animation) SetLabel(label string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
